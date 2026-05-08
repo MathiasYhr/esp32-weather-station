@@ -1,5 +1,5 @@
 from machine import I2C, Pin
-from i2c_lcd import I2cLcd
+from lcd_lib.i2c_lcd import I2cLcd
 from time import sleep
 
 
