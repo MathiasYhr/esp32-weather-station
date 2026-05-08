@@ -1,5 +1,7 @@
 import urequests as requests
 
+url = "https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point/lon/13.1933/lat/55.7058/data.json"
+
 def find_value(string, target): # Returns the value associated with the target, stops after a comma is found
     index = string.find(target)
     if (index == -1):
@@ -7,7 +9,6 @@ def find_value(string, target): # Returns the value associated with the target, 
     else:
         index_slice = index + len(target)
         sliced = string[index_slice :]
-        #print(sliced)
 
         output = ""
         for char in sliced:
@@ -17,37 +18,6 @@ def find_value(string, target): # Returns the value associated with the target, 
                 output += char
         
         return output
-
-'''
-OLD VERSION OF SLIDINGWINDOWBUFFER
-
-def slidingWindowBuffer(response, target): # Finds the first occurence of the target, returns unfiltered string contains 80 bytes maximum
-    rawRes = response.raw
-    package_size = 32
-    end = b''
-    trail = None
-
-    while True:
-        bytes_gotten = rawRes.read(package_size)
-
-        if (bytes_gotten == end):
-            print("Not found")
-            rawRes.close()
-            break 
-        
-        if (trail == None):
-            trail = bytes_gotten
-            continue
-
-        buffer = trail + bytes_gotten
-        if buffer.find(target) > 0:
-            buffer = buffer + rawRes.read(16)
-            rawRes.close()
-            return buffer.decode("utf-8")
-        
-        else:
-            trail = bytes_gotten
-'''
 
 def slidingWindowBuffers(response, targets):
     rawRes = response.raw
@@ -87,3 +57,23 @@ def update_dict(data_dict):
     for key in data_dict:
         data_dict[key] = data_dict[key].decode("utf-8")
     return data_dict
+
+def get_data(targets): # Gets the values for the specific targets put in, returns list containing values
+    try:
+        request = requests.get(url)
+    except OSError as e:
+        print(f"Network Error: Details: {e}")
+        return "network error"
+
+    if request.status_code != 200:
+        print(f"API Error: Details: {request.status_code}")
+        request.close()
+        return "api error"
+
+    found_bytes = slidingWindowBuffers(request, targets)
+    print(found_bytes)
+
+    values = []
+    for target_bytecode in targets:
+        values.append(find_value(found_bytes[target_bytecode], target_bytecode.decode("utf-8")))
+    return values
